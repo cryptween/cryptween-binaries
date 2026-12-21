@@ -7,6 +7,75 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+### Added
+- **Windows installer** (`Cryptween-Setup-<version>-win-x64.exe`): installs the app and the Cryptween local service (daemon), with its own Node runtime and the contracts, for the current user and without administrator rights. It checks the service port (8754 by default) and offers a free one when it is taken, starts the service when you sign in to Windows (scheduled task `\Cryptween\Daemon`) and starts it right away. Reinstalling keeps the port and the settings; uninstalling asks whether to delete the data, and keeps it by default. Silent install: `/S`, `/PORT=`, `/NOAUTOSTART`, `/NOSTART`, `/D=`
+- The installed app finds the local service by itself: it reads its address and client token from `~/.cryptween/daemon.json`, written by the installer, and starts the service again when it stops. The service answers only this computer and only the Cryptween app
+- **Beta installers** (built with `IS_BETA`): a page to change the sharing server and the identity provider (production prefilled) and an option, on by default, to accept exchange sandbox (testnet) accounts
+- **Local service accounts**: before using the app you log in to the Cryptween local service or create an account (the first one is the admin). The password follows a policy shown as a live checklist. Password recovery without email: a recovery code shown once when the account is created, "Forgot your password?" on the login, change password and a new recovery code in the Account window, and a Users window where the admin resets passwords
+- **Blockchain tab** with the wallet held by the local service: add a wallet (network, name, private key, optional RPC), register it on the blockchain and see its balance and user contract. The private key goes straight to the service; the app never stores it. Collective, Market and Trading Rooms open when the wallet is registered
+- **Market structure from the Cryptween server**: the Market Structure window reads the readings computed by the server, with when they were computed and why one is delayed, partial or unavailable, instead of calling the exchanges (`MARKET_STRUCTURE_SOURCE=direct` keeps the local engines; their futures data can come from the server too, `MARKET_STRUCTURE_DERIVATIVES_SOURCE`)
+- **Licenses and services** in the Blockchain tab, for a registered wallet: sub-tabs Licenses and Services. My licenses (activate, extend, renew an expired one, reset) and the public licenses; Buy license. A dialog shows the live price of the chosen months and services and the balance, asks to confirm the payment and waits for the transaction. The services are a list with a checkbox each. Prices are shown in the network's coin, as registered on the blockchain and paid by the transaction, and in USD at the coin's rate (the median of several public sources, read by the daemon); the rate and its sources are shown too. The local daemon reads the contracts and sends the transactions; it refuses a price above the confirmed one
+- **Horizon and intent of positions**: the daemon tags every position with its horizon (short, medium, long term, or no expiry) and intent (directional or hedge). Portfolio shows them as columns, next to the pattern
+- **General and individual trading rooms**: each shared position is in its general room (type, pattern, symbol) and in an individual room (plus horizon and intent), each with its own MAV, risk, sentiment and conversation. A balance (`COIN`) has only the general room. The Trading Rooms list starts with the general rooms: the "+" of each one opens its individual rooms, with a dot when they have unread messages, and a filter shows all, general or individual; the list of assets to watch also starts with the general ones. The Intelligence Map shows either the general or the individual rooms as bars
+- `src/shared/positionRoom.ts`: one place for the room key, the server routes, the conversation name, the pattern direction and the readable labels of patterns, horizons and intents
+
+- **Following on the blockchain**: the Following tab reads who you follow from your contract on the blockchain. Following a trader, editing the nickname and unfollowing are transactions paid by the wallet, and the dialogs say so. The daemon reads the summaries of that list
+- **Plans in the Following tab**: without a plan it says so and offers to buy one, to activate the one bought or to renew the expired one. The basic plan shows "Following 2 of 3" and that its list of traders stays the same for 24 hours: a trader followed in the place of another one starts when the list is renewed, and the tab says when, before and after the change. Pro has no limit and no notice. The limits come from the summary server, never from the app
+- Each followed trader without a summary says why: waits for the next list, does not let you see it, or is not sharing
+- **Basic or Pro when buying a license**: the dialog groups the two plans of each feature, with their limits, and takes only one of them. "Upgrade to Pro" adds it to the running license for the time it has left, and the dialog says that extending that license before it expires pays for both plans
+- **Watch without sharing** in the Collective Layer: read the summaries of the network, the general one and each exchange's, and the assets you choose, without sharing your positions. Without a plan it says so and offers to buy, activate or renew one. The basic plan takes a few assets, kept for 24 hours: an asset chosen in the place of another one shows when it starts. Pro reads all the assets. The choice is kept until "Stop watching"
+- **Traders and followers of another blockchain**: "Follow a trader" and "Add a follower" ask for the blockchain where that wallet is registered, which can be different from yours. Each trader and follower shows its blockchain, and the same address on two blockchains is two traders. The first one you add on a blockchain takes two transactions, and the dialog says so
+- **Stablecoin rooms explain their MAV** in the Intelligence Map: "Moving on its own" reads "Doesn't apply", and the card says why: the coin is pegged to a currency (the US dollar, the euro), so its price doesn't move on its own; "Who's in a hurry" still shows how fast traders move money into or out of it
+- **Data permissions** (a button beside "Follow a trader" in the Following tab): who sees the summaries you share, in one sentence, the "Let anyone follow me" checkbox and, without it, "Manage followers" to add, edit and remove them. These permissions are always saved on the blockchain
+
+### Changed
+- **The daemon shares, also with the app closed**: the Cryptween daemon uploads the summary and the chosen positions, and goes on until you stop. The app finds what is being shared when it opens. Everything of the collective layer (aggregates, MAV, risk, sentiment, market) is read through the daemon: the app no longer talks to the sharing server nor to the identity provider
+- **No limit of positions**: every position chosen is shared and reported (it was up to 200), and Pro reads any number of chosen assets (it was up to 500)
+- Stopping the portfolio tracking no longer stops anyone's sharing: without current data nothing is uploaded after a few minutes, and it goes on by itself, with the same positions, when the tracking starts again
+- Removing the wallet turns off its sharing, following and watching: added again, it starts with nothing on
+- **The followed summaries come from the daemon**, all in one call. The app no longer asks the sharing server for them one by one, nor simulates them
+- **The license is picked automatically**: sharing and following use the license the daemon selects for the wallet, its own or a public one, instead of fixed license numbers. Without a valid license nothing is uploaded or read
+- The services follow the blockchain: Follow Users and Follow Users Pro, Get Aggregates and Get Aggregates Pro. Follow strategies is out
+- A wallet on polygon (blockchain id 0) no longer sees simulated numbers for the traders it follows
+- **Following tab**: "Data permissions" and "Follow a trader" at the top, then the traders you follow. "Follow a trader" adds one trader at a time, each card has Edit and Unfollow, and the empty state explains what following shows and that each trader chooses who sees their summary. The "Manage Users" list editor and the "Stop Following" button are gone: the list lives on the blockchain now
+- **One wallet per account**: the Blockchain tab no longer adds a second wallet or switches the active one. The wallet is the identity used to log in to the Cryptween servers; to use another one, remove it first
+- **Blockchain tab**: the Account card shows the registered tag and the "Remove wallet" action; the separate Wallet card that repeated the address, the network and the tag is gone (it stays only for a wallet that cannot be shown as an account)
+- **Login**: the password field warns when Caps Lock is on
+- **Option patterns** `LONG_CALL`, `SHORT_CALL`, `LONG_PUT` and `SHORT_PUT` replace `CALL` and `PUT`. Intelligence Map bars point up for bets on the rise (`LONG`, `COIN`, `LONG_CALL`, `SHORT_PUT`) and down for bets on the fall (`SHORT`, `LONG_PUT`, `SHORT_CALL`)
+- The positions upload sends only the exchange rows, with horizon and intent and the fields the sharing server accepts; the server builds the cross-exchange rows. Positions without both tags are not shared
+- Global room totals (crowding, participation, conviction) and "Your Contribution" count general rooms only, so a position is not counted twice
+- The choice of positions to share is unchanged: it covers every horizon and intent of the position
+- The pattern badges of Portfolio and the share selection use one stylesheet (`styles/positionBadges.css`); they had different colours for the same classes
+- **Portfolio from the Cryptween daemon**: exchanges, credentials and portfolio data (summaries, positions, aggregates) now come from the local daemon, which collects every exchange account automatically
+- The exchange accounts panel lists the exchanges the daemon allows and builds the credential form from each exchange's schema (passphrase only where needed); saved secrets come back masked and must be typed again to change a credential
+- Sandbox (exchange testnet) credentials are offered only when the local service accepts them: in development, or in a beta install with the option on (it says so in `/v1/health`)
+- **Portfolio** shows every section from the start (total value and chart, cross-exchange summary, summary by exchange, positions and aggregates), empty until the data arrives; the key icon is now a labeled **Exchanges** button
+- The sentiment of a trading room shows positive, negative and neutral and the message count for each timeframe, as the Collective tab does, instead of one fused score that was always about 0.33
+- **Downloads**: each release publishes the Windows installer, the Windows portable zip (one more release, for older copies to update) and `checksums.txt`. Release candidates (tags `-rc<number>`) are published as pre-releases and never offered by the app's update check; the approved one becomes the final release with the same files, not rebuilt
+- Start/Stop Tracking is shown only to the daemon admin and starts or stops collection for every user; other users see the tracking state. Exchange accounts can be changed while tracking runs
+- Closing the app logs out of the daemon account: the session is kept in memory only, its refresh token is revoked on quit, and the session file of earlier versions is deleted
+- The packaged app always uses the production configuration. `APP_ENV` and the beta profile are gone, and the build no longer writes `API_BASE_URL`, `IDP_BASE_URL` or `SIM_USE_*` into the packaged `.env`
+
+### Fixed
+- **Trading Rooms login with the wallet**: the first login of a wallet failed after registering it, because it reused the signature of the registration; each operation now has its own signature from the daemon. Every wallet was registered with the same email, so the chat server accepted only the first one; no email is sent now. The login error shows the reason given by the server or the daemon
+- **Collective Layer without data**: when the collective values stop arriving, a notice at the top says since when and why. The collective totals never received read `—`, not `$0.00 (0 users)`
+- The red buttons (Unfollow, Remove…) had no background: the `--color-error` they use was not defined
+- A negative profit of a followed trader reads `-$20.00`, not `$-20.00`
+- Secrets written to the packaged `.env` were cut at their first `$`; they are now written literally
+
+### Removed
+- `JWT_SECRET`, `API_BASE_URL`, `IDP_BASE_URL`, `SIM_BLOCKCHAIN_ID`, `SIM_USE_SHARING_SERVER`, `SIM_USE_IDP` and `UPLOAD_METRICS_ENABLED`: they were for the direct connection to the sharing server. The build needs no `JWT_SECRET` secret anymore
+- `getUserAllExchangePosition` (unused) and the unused copy `docs/daemon.js`
+- The mocked portfolio (`MOCK_PORTFOLIO_OPTION`, `MOCK_BEHAVIOUR_INTERVAL_MS`) and the Reset Portfolio button
+- The in-app portfolio tracker and its locally stored exchange credentials (`ALLOW_TEST_CREDENTIALS` is gone too)
+- **Beta mode**: the curated sharing allow-list (only spot and futures on BTC, ETH and BNB from Binance and Coinbase) and its notice in the Collective layer. Every position the daemon collects can now be shared, subject only to the minimum value (`MIN_SHARING_POSITION_USD`). `BETA_VERSION` and the unused `BETA_VERSION_SECRETS` are gone
+- The "This is an early version" onboarding slide and the "Following is open in beta" notes
+- **macOS and Linux packages**: they are not published until they have an installer with the local service, which the app needs
+- The random wallet the app generated, and the old credential modal (`encodeWallet`, `betaVersionSecret`): the wallet is held by the local service
+- The `@` tags of the `@lynah` bot (`@today`, `@last_week`, `@sentiment`, `@fear_greed`, `@help`...) in the trading rooms: the bot is now asked in plain language and takes the period and the data from the question. The `@lynah` help, the room banner, the message box and the Rooms tab show example questions instead. The room metrics still go with each `@lynah` message
+
 ## [0.2.0] - 2026-11-10
 
 ### Added
